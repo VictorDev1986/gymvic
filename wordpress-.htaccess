@@ -1,0 +1,82 @@
+# WordPress - Bloquear Frontend, Permitir Solo Admin y API
+# Colocar este archivo en la raíz de WordPress (cms.gymvic.com)
+
+RewriteEngine On
+RewriteBase /
+
+# ═══════════════════════════════════════════════════════
+# PERMITIR ACCESO A:
+# - Admin (wp-admin, wp-login.php)
+# - REST API (wp-json)
+# - Recursos necesarios (admin-ajax, archivos subidos)
+# ═══════════════════════════════════════════════════════
+
+# Permitir wp-admin y wp-login
+RewriteRule ^wp-admin - [L]
+RewriteRule ^wp-login\.php - [L]
+
+# Permitir REST API
+RewriteRule ^wp-json - [L]
+
+# Permitir admin-ajax
+RewriteRule ^wp-admin/admin-ajax\.php - [L]
+
+# Permitir archivos subidos (media)
+RewriteRule ^wp-content/uploads - [L]
+
+# Permitir archivos CSS/JS del admin
+RewriteRule ^wp-includes/.*\.(css|js|png|gif|jpg|jpeg|svg|woff|woff2|ttf|eot)$ - [L]
+RewriteRule ^wp-content/.*\.(css|js|png|gif|jpg|jpeg|svg|woff|woff2|ttf|eot)$ - [L]
+
+# ═══════════════════════════════════════════════════════
+# REDIRIGIR TODO LO DEMÁS AL SITIO PRINCIPAL
+# ═══════════════════════════════════════════════════════
+
+# Si no es ninguna de las anteriores, redirigir al sitio principal
+RewriteCond %{REQUEST_URI} !^/wp-admin
+RewriteCond %{REQUEST_URI} !^/wp-login\.php
+RewriteCond %{REQUEST_URI} !^/wp-json
+RewriteCond %{REQUEST_URI} !^/wp-content/uploads
+RewriteRule ^(.*)$ https://gymvic.com/$1 [R=301,L]
+
+# ═══════════════════════════════════════════════════════
+# SEGURIDAD ADICIONAL
+# ═══════════════════════════════════════════════════════
+
+# Bloquear acceso a archivos de configuración
+<FilesMatch "^(wp-config\.php|\.htaccess|\.htpasswd)">
+    Order Allow,Deny
+    Deny from all
+</FilesMatch>
+
+# Proteger wp-config.php
+<Files wp-config.php>
+    Order Allow,Deny
+    Deny from all
+</Files>
+
+# Deshabilitar ejecución de PHP en wp-content/uploads
+<Directory "wp-content/uploads">
+    <FilesMatch "\.php$">
+        Order Allow,Deny
+        Deny from all
+    </FilesMatch>
+</Directory>
+
+# ═══════════════════════════════════════════════════════
+# HEADERS DE SEGURIDAD
+# ═══════════════════════════════════════════════════════
+
+<IfModule mod_headers.c>
+    # Prevenir clickjacking
+    Header always set X-Frame-Options "SAMEORIGIN"
+    
+    # Habilitar XSS Protection
+    Header always set X-XSS-Protection "1; mode=block"
+    
+    # Prevenir MIME sniffing
+    Header always set X-Content-Type-Options "nosniff"
+    
+    # Referrer Policy
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
